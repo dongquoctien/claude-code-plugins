@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dongquoctien/claude-code-plugins/main/plugins/tom-dev-flow/schemas/findings.schema.json",
+  "title": "tom-dev-flow QA findings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["issueKey", "findings"],
+  "properties": {
+    "issueKey": { "type": "string", "description": "Jira issue key, e.g. ABC-1234." },
+    "summary": { "type": "string", "description": "Issue summary line." },
+    "qaCommentId": { "type": "string", "description": "Id of the Jira comment the findings were parsed from." },
+    "source": {
+      "type": "object",
+      "description": "Where the raw bundle came from.",
+      "additionalProperties": true
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "description"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable id like 'f-01'." },
+          "title": { "type": "string", "description": "Short title of the QA finding." },
+          "description": { "type": "string", "description": "What QA reported, in their words." },
+          "severity": { "enum": ["P0", "P1", "P2", "P3", "unknown"], "default": "unknown" },
+          "appliesTo": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Areas/repos this finding applies to, e.g. ['hotel','room']. Empty = single/unspecified."
+          },
+          "screenshots": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Paths of QA-attached images illustrating this finding."
+          },
+          "verifyHint": {
+            "type": "string",
+            "description": "Optional note on how to reproduce/verify (selector, screen, state to drive)."
+          },
+          "verdict": {
+            "type": ["string", "null"],
+            "enum": ["pass", "fail", "n/a", null],
+            "default": null,
+            "description": "Set by tom-verify."
+          },
+          "evidence": {
+            "type": ["string", "null"],
+            "default": null,
+            "description": "DOM/computed-style note or ng-state note captured during verify."
+          },
+          "verifiedScreenshot": {
+            "type": ["string", "null"],
+            "default": null,
+            "description": "Set by tom-snapshot: path of the annotated screenshot."
+          },
+          "perRepoVerdict": {
+            "type": "object",
+            "description": "When appliesTo has >1 area, verdict per area, e.g. {\"hotel\":\"pass\",\"room\":\"fail\"}.",
+            "additionalProperties": { "enum": ["pass", "fail", "n/a"] }
+          }
+        }
+      }
+    }
+  }
+}
