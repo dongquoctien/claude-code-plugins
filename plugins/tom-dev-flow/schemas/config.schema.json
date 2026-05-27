@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dongquoctien/claude-code-plugins/main/plugins/tom-dev-flow/schemas/config.schema.json",
+  "title": "tom-dev-flow project config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "workingLanguage", "projectRoot"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "workingLanguage": {
+      "enum": ["en", "ko", "vi"],
+      "default": "vi",
+      "description": "Language for user-facing skill output. Technical identifiers stay English."
+    },
+    "projectRoot": {
+      "type": "string",
+      "description": "Absolute path to the app being verified."
+    },
+    "stateDir": {
+      "type": "string",
+      "default": "docs/tom-dev-flow",
+      "description": "Where per-issue findings.json + findings.md are written (one folder per Jira key)."
+    },
+    "jira": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mcpServer": { "type": "string", "default": "mcp-atlassian", "description": "MCP server id used to fetch issues." },
+        "projectKey": { "type": "string", "description": "Default project key (e.g. 'ABC') so a bare issue number resolves to ABC-<number>." },
+        "commentLimit": { "type": "integer", "default": 20, "description": "Passed to jira_get_issue comment_limit." }
+      }
+    },
+    "devServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string", "default": "http://localhost:4200", "description": "Base URL of the running dev server." },
+        "startCommand": { "type": "string", "description": "Command to start it, e.g. 'npm run start:fast' or 'ng serve'." },
+        "fastConfig": { "type": "string", "description": "angular.json build configuration name used by start:fast (if any)." },
+        "requiredNodeMajor": { "type": "integer", "description": "Node major required by the framework (Angular 9 -> 14). Detected by serve-doctor.mjs." }
+      }
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preferredBackend": { "enum": ["playwright", "chrome-devtools"], "default": "playwright" }
+      }
+    },
+    "screenshots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rootDir": {
+          "type": "string",
+          "default": "~/Downloads",
+          "description": "Per-issue folders are created as <rootDir>/<JIRA-KEY>-qa-verified/. On Windows ~ resolves to %USERPROFILE%."
+        },
+        "viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": { "type": "integer", "default": 1440 },
+            "height": { "type": "integer", "default": 900 }
+          }
+        }
+      }
+    },
+    "repos": {
+      "type": "array",
+      "description": "Multi-repo mapping so a finding tagged with an area (e.g. 'hotel'/'room') resolves to a URL.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url"],
+        "properties": {
+          "name": { "type": "string", "description": "Area/repo name, e.g. 'hotel', 'room', 'partner'." },
+          "url": { "type": "string", "description": "Dev URL where this area runs." }
+        }
+      }
+    }
+  }
+}

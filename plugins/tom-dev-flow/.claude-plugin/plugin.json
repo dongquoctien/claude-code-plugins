@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "tom-dev-flow",
+  "version": "0.1.0",
+  "description": "TomDevFlow — read a Jira QA comment + attached images via mcp-atlassian, verify each finding in a running app via Playwright/Chrome DevTools MCP, and produce red-annotated screenshots to paste back into Jira. Verification-only (no fix codegen).",
+  "author": {
+    "name": "Dong Quoc Tien",
+    "email": "dev.vn@ohmyhotel.com"
+  },
+  "homepage": "https://github.com/dongquoctien/claude-code-plugins/tree/main/plugins/tom-dev-flow",
+  "repository": "https://github.com/dongquoctien/claude-code-plugins",
+  "license": "MIT",
+  "keywords": ["jira", "qa", "verification", "playwright", "chrome-devtools", "angular", "screenshot", "mcp-atlassian"]
+}
