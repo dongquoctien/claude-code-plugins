@@ -17,6 +17,7 @@ Add this repo as a marketplace, then install plugins by name:
 |---|---|---|
 | [`feature-mockup`](./plugins/feature-mockup) | BA / planner | Turn feature description + screenshots into a runnable HTML/React mockup, optionally themed with the team's real front-end design |
 | [`angular-admin-design`](./plugins/angular-admin-design) | Dev | Spec.md or Jira task → reuse-map → scaffold Angular NgRx feature module with shared-module reuse + mock fixtures behind a one-flag InjectionToken switch |
+| [`tom-dev-flow`](./plugins/tom-dev-flow) | Dev / QA | Read a Jira QA comment + images → verify each finding in the running app via Playwright/Chrome DevTools MCP → red-annotated screenshots + a paste-back Jira comment (verification only, no fix codegen) |
 
 ## Repository layout
 
