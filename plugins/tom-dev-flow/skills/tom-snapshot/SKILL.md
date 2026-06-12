@@ -24,16 +24,21 @@ Compute `outDir = {screenshots.rootDir}/{issueKey}-qa-verified`. Resolve `~` to 
 
 ## Step 4 — Annotate + capture each finding
 
-Load the overlay helper text from `{pluginRoot}/knowledge/annotation-overlay.md` (the `drawQaOverlay` / `clearQaOverlay` functions). For each finding (default: those with a verdict; let the user pick a subset):
+Load the overlay helper text from `{pluginRoot}/knowledge/annotation-overlay.md` (the `drawQaOverlay` / `clearQaOverlay` functions). Overlay color is driven by `finding.verdict` — see the verdict→color map in that file. For each finding (default: those with a verdict; let the user pick a subset):
 
 1. Make sure the relevant region is on screen (navigate / drive the component handler exactly as `tom-verify` did for that finding — reuse its technique; for state-driven findings re-apply the component state so the region is visible).
-2. Inject the overlay via the backend's run-JS tool, passing the target selector + a short label describing the fix for THIS finding (e.g. `"FIXED: tooltip fully visible"`, derived from the finding's title/evidence). The function returns the rect so you can confirm it landed.
+2. Inject the overlay via the backend's run-JS tool: `drawQaOverlay(<target-selector>, <label>, { verdict: finding.verdict })`. Label conventions:
+   - `verdict: 'pass'` → green box, label like `"✅ FIXED: {short fix description from title/evidence}"`
+   - `verdict: 'fail'` → red box, label like `"❌ STILL BROKEN: {short symptom}"`
+   - `verdict: 'n/a'` → gray box, label like `"N/A: {reason}"`
+   - finding with no verdict yet (user opted to snapshot anyway) → pass `{ verdict: 'pending' }` (amber)
+   The function returns `{ok, color, rect}` so you can confirm it landed.
 3. Screenshot the **full viewport** (NOT fullPage — the overlay is `position:fixed`, viewport-relative). Save to a temp path the MCP accepts, then copy into `outDir/{finding.id}.png`:
    - MCP backends may reject paths outside the workspace; screenshot to the workspace/temp, then `Bash cp` / PowerShell `Copy-Item` into `outDir`.
 4. Inject `clearQaOverlay()` to remove the overlay (always — so overlays never leak between findings).
 5. Set `finding.verifiedScreenshot = "{outDir}/{finding.id}.png"`.
 
-Use a green label for "FIXED/verified pass" and keep it concise; the goal is QA can instantly see which region changed.
+The verdict-driven color means QA can instantly tell which findings are fixed (green) vs still broken (red) just by scanning the screenshot thumbnails.
 
 ## Step 5 — i18n shots (optional)
 

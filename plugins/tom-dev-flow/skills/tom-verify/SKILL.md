@@ -60,12 +60,17 @@ Never type credentials, never store them, never write them to any file. Keep the
 
 ## Step 5 — Verify each finding
 
+Load the overlay helper text from `{pluginRoot}/knowledge/annotation-overlay.md`
+(the `drawQaOverlay` / `clearQaOverlay` functions). Color comes from the
+finding's verdict: `pending` (amber) while reading, then `fail`/`pass`/`n/a`.
+
 For each `finding` in `findings.json` (respect `appliesTo`/area scoping):
 
-1. Re-read the `verifyHint`. Navigate/interact only as needed.
-2. Choose the verification technique:
+1. Re-read the `verifyHint`. Navigate/interact only as needed so the target region is in the viewport.
+2. **Draw the pending overlay** — call `drawQaOverlay(<target-selector>, "Verifying: {finding.title}", { verdict: 'pending' })` via the backend's run-JS tool. Confirm `ok:true`; if `ok:false` the selector is wrong — fix it before reading state (an unfindable element makes any verdict meaningless). The amber box tells the user watching the browser exactly what is being checked.
+3. Choose the verification technique:
 
-   **(a) DOM / computed-style** — for layout, visibility, text, border, i18n findings. `browser_evaluate` a function that reads the relevant element's text / `getComputedStyle` / bounding rect, returns a small JSON. Example checks: tooltip not clipped (`getBoundingClientRect().top >= header.bottom` or `z-index`), no red border (`getComputedStyle(el).borderColor`), per-locale rendered text.
+   **(a) DOM / computed-style** — for layout, visibility, text, border, i18n findings. `browser_evaluate` a function that reads the relevant element's text / `getComputedStyle` / bounding rect, returns a small JSON. Example checks: tooltip not clipped (`getBoundingClientRect().top >= header.bottom` or `z-index`), no red border (`getComputedStyle(el).borderColor`), per-locale rendered text. **Read the underlying element, not the overlay** — the overlay has `data-qa-overlay` and `pointer-events:none`, but use the same selector you passed to `drawQaOverlay` to avoid confusion.
 
    **(b) Component/runtime handler (preferred for state-driven findings)** — drive a framework component to a state (e.g. "error region must hide when condition X", or simulating a rejected input) WITHOUT real interaction. For Angular, use `window.ng.getComponent(el)` + a public handler + `window.ng.applyChanges(comp)`, then read the rendered DOM. Discover the real selector/handler/child-selectors from the finding's `verifyHint`, a DOM snapshot, or the source — they are project-specific. Full patterns + the i18n-instance trick: `{pluginRoot}/knowledge/angular-runtime-introspection.md`. Shape:
    ```js
@@ -79,12 +84,15 @@ For each `finding` in `findings.json` (respect `appliesTo`/area scoping):
    }
    ```
    **Hard rule (lesson learned):** for file-upload findings, NEVER inject into `<input type=file>` or call `browser_file_upload` — it accumulates stuck file-chooser modals in Playwright MCP. Drive the component handler instead. If a stray file-chooser appears, dismiss it via the dialog tool from the dispatch table.
+   If driving a handler made the target region disappear/move, re-run `drawQaOverlay` on the post-state region (still `verdict: 'pending'`) so the box tracks what you're actually reading.
 
-3. Decide verdict `pass` / `fail` / `n/a` and capture short `evidence` (the value you read, e.g. `header="2 images not accepted:"`, `borderColor=rgb(229,231,235)`).
+4. Decide verdict `pass` / `fail` / `n/a` and capture short `evidence` (the value you read, e.g. `header="2 images not accepted:"`, `borderColor=rgb(229,231,235)`).
+5. **Redraw with the verdict color** — call `drawQaOverlay(<target-selector>, "{✅ PASS | ❌ FAIL | N/A}: {finding.title}", { verdict: '<verdict>' })`. This replaces the amber box with green/red/gray so the user sees the result on screen. Pause briefly (a single `browser_wait_for` ≤ 500ms is fine if the backend supports it) so the user can see the color flip before the next finding.
+6. **Clear the overlay** — `clearQaOverlay()` before moving on. Always clear, even on `fail`/`n/a` — overlay leak between findings is the main bug this phase has to avoid.
 
-4. **i18n findings**: switch the app language across each required locale and read the rendered text per locale. Watch the case-sensitive locale-key + plural trap (`EN` vs `en`) — record the exact rendered string per locale as evidence.
+7. **i18n findings**: switch the app language across each required locale and read the rendered text per locale. Redraw the overlay per locale if the element re-renders. Watch the case-sensitive locale-key + plural trap (`EN` vs `en`) — record the exact rendered string per locale as evidence.
 
-5. **Multi-repo findings** (`appliesTo` length > 1): verify against the currently-running area, write into `perRepoVerdict[area]`. After the loop, AskUserQuestion whether to re-run against the other area's URL.
+8. **Multi-repo findings** (`appliesTo` length > 1): verify against the currently-running area, write into `perRepoVerdict[area]`. After the loop, AskUserQuestion whether to re-run against the other area's URL.
 
 ## Step 6 — Write verdicts back
 
