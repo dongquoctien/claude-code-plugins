@@ -30,8 +30,8 @@
     {
       "name": "tom-dev-flow",
       "source": "./plugins/tom-dev-flow",
-      "description": "Read a Jira QA comment + attached images, verify each finding in a running app via Playwright/Chrome DevTools MCP, and produce red-annotated screenshots to paste back into Jira. Verification-only — does not generate fix code.",
-      "version": "0.1.0",
+      "description": "Read a Jira QA comment + attached images, verify each finding in a running app via Playwright/Chrome DevTools MCP, and produce verdict-colored annotated screenshots (red=fail, green=pass, gray=n/a) to paste back into Jira. Verification-only — does not generate fix code.",
+      "version": "0.2.0",
       "category": "qa",
       "keywords": ["jira", "qa", "verification", "playwright", "chrome-devtools", "screenshot", "mcp-atlassian"]
     }

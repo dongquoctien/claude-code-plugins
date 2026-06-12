@@ -1,9 +1,28 @@
-# Annotation overlay — red box + label for QA screenshots
+# Annotation overlay — colored box + label for QA findings
 
-`tom-snapshot` injects this JS into the page (via the backend's run-JS tool —
-`mcp__playwright__browser_evaluate` or `mcp__chrome-devtools__evaluate_script`)
-to draw a red box + label around the region a QA finding refers to, screenshots
-the **viewport**, then removes the overlay.
+Both `tom-verify` and `tom-snapshot` inject this JS into the page (via the
+backend's run-JS tool — `mcp__playwright__browser_evaluate` or
+`mcp__chrome-devtools__evaluate_script`) to draw a colored box + label around
+the region a QA finding refers to.
+
+- `tom-verify` draws a **pending (amber)** overlay while reading state, then
+  replaces it with a **verdict-colored** overlay so the user watching the
+  browser can see what was checked, then clears it before moving to the next
+  finding. No screenshot at this phase.
+- `tom-snapshot` draws the verdict-colored overlay, screenshots the **viewport**,
+  and removes the overlay.
+
+## Verdict → color map (use everywhere)
+
+| Verdict | Color | Hex | When |
+|---|---|---|---|
+| `pending` | amber | `#f59e0b` | tom-verify is mid-check, no verdict yet |
+| `fail` | red | `#e11d48` | finding reproduces — bug still present |
+| `pass` | green | `#16a34a` | finding fixed / verified |
+| `n/a` | gray | `#9ca3af` | finding not applicable to this area/repo |
+
+Call `drawQaOverlay(selector, label, { verdict: 'pass' })` and the helper picks
+the color. Explicit `color` in opts still wins if you need to override.
 
 ## Why viewport, not fullPage
 The overlay is `position: fixed` → it's anchored to the viewport, not the
@@ -14,10 +33,21 @@ document. Screenshot the **viewport** (`browser_take_screenshot` without
 
 ```js
 (selector, labelText, opts) => {
-  const o = Object.assign(
-    { color: '#e11d48', pad: 5, fontPx: 13, id: '__qaOverlay' },
-    opts || {}
-  );
+  const VERDICT_COLORS = {
+    pending: '#f59e0b',
+    fail:    '#e11d48',
+    pass:    '#16a34a',
+    'n/a':   '#9ca3af'
+  };
+  const o = Object.assign({ pad: 5, fontPx: 13 }, opts || {});
+  const color = o.color || VERDICT_COLORS[o.verdict] || VERDICT_COLORS.fail;
+  const rgb = {
+    '#f59e0b': '245,158,11',
+    '#e11d48': '225,29,72',
+    '#16a34a': '22,163,74',
+    '#9ca3af': '156,163,175'
+  }[color] || '225,29,72';
+
   // idempotent — clear any previous overlay first
   document.querySelectorAll('[data-qa-overlay]').forEach((n) => n.remove());
 
@@ -34,9 +64,9 @@ document. Screenshot the **viewport** (`browser_take_screenshot` without
     top: (r.top - o.pad) + 'px',
     width: (r.width + o.pad * 2) + 'px',
     height: (r.height + o.pad * 2) + 'px',
-    border: '3px solid ' + o.color,
+    border: '3px solid ' + color,
     borderRadius: '10px',
-    boxShadow: '0 0 0 3px rgba(225,29,72,0.18)',
+    boxShadow: '0 0 0 3px rgba(' + rgb + ',0.18)',
     pointerEvents: 'none',
     zIndex: '2147483647'
   });
@@ -48,7 +78,7 @@ document. Screenshot the **viewport** (`browser_take_screenshot` without
     position: 'fixed',
     left: (r.left - o.pad) + 'px',
     top: Math.max(0, r.top - o.pad - (o.fontPx + 11)) + 'px',
-    background: o.color,
+    background: color,
     color: '#fff',
     font: '600 ' + o.fontPx + 'px system-ui, sans-serif',
     padding: '3px 9px',
@@ -60,13 +90,14 @@ document. Screenshot the **viewport** (`browser_take_screenshot` without
 
   document.body.appendChild(box);
   document.body.appendChild(label);
-  return { ok: true, rect: { x: r.left, y: r.top, w: r.width, h: r.height } };
+  return { ok: true, color: color, rect: { x: r.left, y: r.top, w: r.width, h: r.height } };
 }
 ```
 
 Call shape (Playwright): `browser_evaluate` with this function and args
-`[selector, label]`. The function returns `{ok, rect}` — confirm `ok:true`
-before screenshotting.
+`[selector, label, { verdict: 'pass' }]` (or `{ verdict: 'pending' }` for the
+mid-verify overlay). The function returns `{ok, color, rect}` — confirm
+`ok:true` before screenshotting / before reading state.
 
 ## clearQaOverlay — always run after the screenshot
 
@@ -78,9 +109,15 @@ before screenshotting.
 - Use a short, QA-readable label naming the FIX for that finding, derived from
   its title/evidence, e.g. `"FIXED: tooltip fully visible"`,
   `"FIXED: error area hidden when valid"`.
-- Green (`#16a34a`) for "verified pass" callouts; red (`#e11d48`, default) to
-  mirror how QA circled the original problem region.
-- Pass `{ color: '#16a34a' }` in `opts` to switch to green.
+- Drive the color from the **verdict** (see table above), not the severity —
+  what QA cares about in the screenshot is whether the bug still reproduces, not
+  how the original ticket was triaged.
+- `tom-verify` (live, no screenshot): draw `verdict: 'pending'` (amber) while
+  reading state, then replace with the final verdict color so the user
+  watching the browser sees the result. Clear before the next finding.
+- `tom-snapshot` (screenshot): draw with the finding's final `verdict`. Pass
+  an explicit `color: '#xxxxxx'` in opts only when you need to override the
+  map (rare).
 
 ## Choices that matter
 - `position: fixed` + `getBoundingClientRect()` → viewport-relative, correct for
